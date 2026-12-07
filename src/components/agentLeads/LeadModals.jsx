@@ -8,13 +8,15 @@ import { useContext, useEffect, useRef, useState } from "react";
 import QR from "./QR";
 import { FaEdit, FaInfo, FaPlus } from "react-icons/fa";
 import { IoCheckmarkDoneSharp } from "react-icons/io5";
-import { MdContentCopy } from "react-icons/md";
+import { MdClose, MdContentCopy } from "react-icons/md";
 import { MultiSelect } from "primereact/multiselect";
 import { findBestCourse } from "@/utils/matchCourseName";
 
 import "primereact/resources/primereact.min.css";
 import "primereact/resources/themes/lara-light-cyan/theme.css";
 import HistoryRow from "./HistoryRow";
+import Swal from "sweetalert2";
+import { showAlert, showConfirm } from "@/utils/swal";
 
 export function formatForWhatsApp(number) {
     if (!number) return "";
@@ -653,6 +655,30 @@ const LeadModals = ({ selectedLead, setSelectedLead, statusOptions, refetch, cou
         }
     };
 
+    const handleRemovePayment = async (paymentId, courseName, amount) => {
+        const result = await showConfirm(
+            `Delete payment for ${courseName} (৳${amount})?`,
+            "This will permanently remove payment history and affect commission and sales records.",
+            "Yes, delete it!",
+            "#fb2c36",
+        );
+
+        if (result.isConfirmed) {
+            try {
+                const res = await axiosPublic.delete(`/leads/${selectedLead._id}/payments/${paymentId}`, {
+                    data: {
+                        deletedBy: user?.name,
+                    },
+                });
+                setSelectedLead(res.data);
+                refetch();
+                showAlert("Deleted!", "Payment history has been removed.", "success");
+            } catch (error) {
+                showAlert("Error", error?.response?.data?.message || error.message, "error");
+            }
+        }
+    };
+
     return (
         selectedLead && (
             <div className="fixed inset-0 !z-99 bg-black/40 flex items-center justify-center">
@@ -674,7 +700,7 @@ const LeadModals = ({ selectedLead, setSelectedLead, statusOptions, refetch, cou
                     </div>
 
                     {/* Column 1: Lead Details */}
-                    <div className="space-y-6 max-h-[550px] [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] overflow-y-scroll">
+                    <div className="space-y-6 max-h-[550px] [&::-webkit-scrollbar]:hidden  [-ms-overflow-style:none] [scrollbar-width:none] overflow-y-scroll">
                         <div>
                             <h3 className="text-lg font-semibold mb-2">Lead Info</h3>
                             <div className="grid grid-cols-[130px_1fr] gap-y-1 text-sm">
@@ -1210,13 +1236,22 @@ const LeadModals = ({ selectedLead, setSelectedLead, statusOptions, refetch, cou
                                         allCourseHistory.map((item, index) => (
                                             <div
                                                 key={index}
-                                                className="flex items-center justify-between p-2 bg-gray-800 border border-gray-700 rounded text-xs"
+                                                className="flex relative items-center justify-between p-2 bg-gray-800 border border-gray-700 rounded text-xs"
                                             >
                                                 <div>
                                                     <span className="text-white font-medium block">{item.courseName}</span>
                                                     <span className="text-gray-400 text-[11px]">{formateDate(item.date)}</span>
                                                 </div>
-                                                <span className="text-green-400 font-bold">৳{item.paidAmount}</span>
+                                                <span className="text-green-400 font-bold mt-2">৳{item.paidAmount}</span>
+                                                {user?.role == "admin" && (
+                                                    <span
+                                                        onClick={() => handleRemovePayment(item?._id, item.courseName, item.paidAmount)}
+                                                        className="p-0.5 bg-red-500 rounded-full cursor-pointer absolute -top-1 -right-1"
+                                                    >
+                                                        {" "}
+                                                        <MdClose />
+                                                    </span>
+                                                )}
                                             </div>
                                         ))
                                     ) : (

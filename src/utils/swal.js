@@ -21,9 +21,10 @@ export const showAlert = (title, text, icon = "info") => {
 };
 
 // Confirmation dialog
-export const showConfirm = (title, text, confirmText = "Yes") => {
+export const showConfirm = (title, text, confirmText = "Yes" , confirmColor=PRIMARY_COLOR) => {
   return Swal.fire({
     ...baseConfig,
+    confirmButtonColor : confirmColor,
     title,
     text,
     icon: "warning",
